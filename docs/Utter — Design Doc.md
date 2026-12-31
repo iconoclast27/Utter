@@ -13,8 +13,8 @@ Three modes in one binary:
 
 ## Verbs
 
-- **push-to-talk** — laptop (Cinnamon, X11 once U-05 confirms): hold `F9`, release ends the recording, via `xgrabkey`. Desktop (Mokka, Plasma Wayland): press-toggle — first press starts, second stops, auto-repeat suppressed ~300 ms. Default mic (PipeWire default device), WAV → STT (floor or speaches) → transcript **typed into the focused window** via ydotool.
-- **read-selected** — `Ctrl+Shift+R`, single press on both DEs: clipboard text (runtime detect: `wl-paste` Wayland / `xclip -sel clip` X11) → TTS (floor Kokoro or external kokoro-tts) → played through PipeWire on that machine. Honest name: *speak-last-copied* — freshness guard + size cap owed (U-12).
+- **push-to-talk** — laptop (Cinnamon, X11): hold `F9`, release ends the recording, via `XGrabKey`/`XNextEvent` FFI on system `libX11` (X11-session-only; no such package exists — the mechanism is the Xlib grab, U-05's receipt). Desktop (Mokka, Plasma Wayland): press-toggle — first press starts, second stops, auto-repeat suppressed ~300 ms. Default mic (PipeWire default device), WAV → STT (floor or speaches) → transcript **typed into the focused window** via ydotool.
+- **read-selected** — `Ctrl+Shift+R`, single press on both DEs: clipboard text (runtime detect: `wl-paste` Wayland / `xsel` or `xclip -sel clip` X11 — laptop measured to carry `xsel`, not `xclip`, U-01's receipt) → TTS (floor Kokoro or external kokoro-tts) → played through PipeWire on that machine. Honest name: *speak-last-copied* — freshness guard + size cap owed (U-12).
 
 ## Legs (named observable contracts)
 
@@ -25,8 +25,8 @@ Three modes in one binary:
 5. **external TTS leg** — `POST {base_url}/audio/speech` to kokoro-tts; same fail rule.
 6. **service buttons** — `systemctl --user start|stop speaches.service|kokoro-tts.service` (exact quadlet unit names); buttons hidden where the units do not exist; start leg gated on the run marker (U-08).
 7. **mic leg** — PipeWire default device per machine; cutoff per-DE per the verbs above.
-8. **active-window typing leg** — ydotool types into the focused window at type-time; newline-paste rule owed.
-9. **clipboard leg** — runtime session detection; missing reader is a loud line naming what to install, never a silent fallback.
+8. **active-window typing leg** — ydotool types into the focused window at type-time; daemon socket measured on both machines at `/run/user/1000/.ydotool_socket` (not ydotool's own default) — the client half must set `YDOTOOL_SOCKET` explicitly, verified at smoke by a real typed string, never assumed; newline-paste rule owed.
+9. **clipboard leg** — runtime session detection: Wayland → `wl-paste`, X11 → `xsel`/`xclip` (measured world: laptop has `xsel`, no `xclip`); missing reader is a loud line naming what to install, never a silent fallback.
 10. **hotkey seam** — DE-level registration launching the thin clients (per-DE shapes above).
 11. **unload** — exit without orphaning the mic recorder or the ydotool stream.
 
