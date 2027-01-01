@@ -21,7 +21,7 @@ Three modes in one binary:
 1. **load / install seam** — declared floor asset set present under `~/.local/share/utter/` (completion guard over the whole set; loud notice on install failure; folders before writes; never a silent skip).
 2. **floor STT** — WAV in → transcript out, whisper.cpp FFI on `base.en-q5_1` ggml (57 MB), CPU int8.
 3. **floor TTS** — text → phonemes (`espeak-ng` subprocess) → Kokoro-82M q8 ONNX (92 MB) + voicepack → 24 kHz audio, CPU.
-4. **external STT leg** — `POST {base_url}/audio/transcriptions` to speaches; a failing external leg is a loud line, never a silent fall-back.
+4. **external STT leg** — `POST {base_url}/audio/transcriptions` to speaches; a failing external leg is a loud line, never a silent fall-back. Model naming ruled at `docs/decisions/ADR-03 — external-stt-model-probed.md`.
 5. **external TTS leg** — `POST {base_url}/audio/speech` to kokoro-tts; same fail rule.
 6. **service buttons** — `systemctl --user start|stop speaches.service|kokoro-tts.service` (exact quadlet unit names); buttons hidden where the units do not exist; start leg gated on the run marker (U-08).
 7. **mic leg** — PipeWire default device per machine; cutoff per-DE per the verbs above.
