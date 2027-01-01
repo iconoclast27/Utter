@@ -1,0 +1,17 @@
+[package]
+name = "utter"
+version = "0.1.0"
+edition = "2021"
+description = "Desktop speech app: push-to-talk and read-selected, local-first (Rust std)."
+license = "MIT"
+
+[lib]
+name = "utter"
+path = "src/lib.rs"
+
+[[bin]]
+name = "utter"
+path = "src/main.rs"
+
+[profile.dev]
+opt-level = 0
