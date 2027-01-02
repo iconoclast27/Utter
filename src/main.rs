@@ -9,6 +9,7 @@ use utter::core;
 use utter::legs;
 use utter::mode::Mode;
 use utter::config::Config;
+use utter::seam;
 
 /// Resolve `~/.config/utter/config.toml` (honors `XDG_CONFIG_HOME`).
 fn config_path() -> std::path::PathBuf {
@@ -51,6 +52,8 @@ fn main() -> std::process::ExitCode {
         Mode::Status => cmd_status(&cfg),
         Mode::PushToTalk => cmd_push_to_talk(&cfg),
         Mode::ReadSelected => cmd_read_selected(&cfg),
+        Mode::InstallHotkeys => cmd_install_hotkeys(&args),
+        Mode::UninstallHotkeys => cmd_uninstall_hotkeys(),
     };
 
     core::trace::unload();
@@ -72,6 +75,8 @@ fn cmd_help() -> std::process::ExitCode {
          \x20 --read-selected   clipboard in, speak last-copied\n\
          \x20 --state           print runtime state, exit 0\n\
          \x20 --status          print status line, exit 0\n\
+         \x20 --install-hotkeys    register the DE-level hotkey seam (ADR-04)\n\
+         \x20 --uninstall-hotkeys  drop the DE-level hotkey seam (ADR-04)\n\
          \x20 --help            show this help"
     );
     std::process::ExitCode::SUCCESS
@@ -122,5 +127,50 @@ fn cmd_read_selected(cfg: &Config) -> std::process::ExitCode {
         }
     }
     core::trace::call("read-selected", "end");
+    std::process::ExitCode::SUCCESS
+}
+
+/// Install the DE-level hotkey seam (leg 10, ruled by ADR-04). The runtime
+/// legs (`apply`) are real — gdbus/kwriteconfig6 execute here — but this
+/// mode only runs when Dan runs it; nothing at build or test time touches a
+/// live system.
+fn cmd_install_hotkeys(args: &[String]) -> std::process::ExitCode {
+    core::trace::call("hotkey-seam", "install-begin");
+    let bin: std::path::PathBuf = if args.len() >= 2 {
+        std::path::PathBuf::from(args[1].clone())
+    } else {
+        seam::installed_binary()
+    };
+    match seam::apply(bin) {
+        Ok(lines) => {
+            for line in lines {
+                println!("seam: {}", line);
+            }
+        }
+        Err(e) => {
+            eprintln!("seam: {}", e);
+            core::trace::call("hotkey-seam", "install-fail");
+            return std::process::ExitCode::from(1);
+        }
+    }
+    core::trace::call("hotkey-seam", "install-end");
+    std::process::ExitCode::SUCCESS
+}
+
+fn cmd_uninstall_hotkeys() -> std::process::ExitCode {
+    core::trace::call("hotkey-seam", "uninstall-begin");
+    match seam::uninstall() {
+        Ok(lines) => {
+            for line in lines {
+                println!("seam: {}", line);
+            }
+        }
+        Err(e) => {
+            eprintln!("seam: {}", e);
+            core::trace::call("hotkey-seam", "uninstall-fail");
+            return std::process::ExitCode::from(1);
+        }
+    }
+    core::trace::call("hotkey-seam", "uninstall-end");
     std::process::ExitCode::SUCCESS
 }

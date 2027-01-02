@@ -8,6 +8,8 @@ pub enum Mode {
     State,
     Status,
     Help,
+    InstallHotkeys,
+    UninstallHotkeys,
 }
 
 impl Mode {
@@ -18,6 +20,8 @@ impl Mode {
             Some("--read-selected") | Some("read-selected") => Ok(Mode::ReadSelected),
             Some("--state") => Ok(Mode::State),
             Some("--status") => Ok(Mode::Status),
+            Some("--install-hotkeys") => Ok(Mode::InstallHotkeys),
+            Some("--uninstall-hotkeys") => Ok(Mode::UninstallHotkeys),
             Some("--help") | Some("-h") | None => Ok(Mode::Help),
             Some(other) => Err(format!("unknown mode {:?}", other)),
         }
@@ -31,6 +35,8 @@ impl Mode {
             Mode::State => "state",
             Mode::Status => "status",
             Mode::Help => "help",
+            Mode::InstallHotkeys => "install-hotkeys",
+            Mode::UninstallHotkeys => "uninstall-hotkeys",
         }
     }
 }

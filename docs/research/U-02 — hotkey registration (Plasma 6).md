@@ -1,6 +1,6 @@
 # U-02 — Utter's install-time hotkey registration contract (Plasma 6)
 
-Status line: research findings for the U-02 remainder. This doc is the single home for the desktop (Plasma 6) registration mechanism — the design doc and docket carry status lines and pointers, never the detail. Ruling/implementation is **not** authorized by this doc; it informs the ruling (Dan's act) and is not a ruling.
+Status line: research findings for the U-02 remainder — the single home for the desktop (Plasma 6) registration mechanism (the design doc and docket carry status lines and pointers, never the detail). The U-02 ruling landed by ADR-04 (`docs/decisions/ADR-04 — hotkey seam ruled by design.md` — designer's act, 2027-01-01); this doc carries the mechanics, not the ruling. Implementing the installer leg on any live system stays gated to Dan's word.
 
 Source: 2027-01-01 research on the Garuda Mokka desktop (Plasma 6.8, Wayland). All facts measured on this box or quoted verbatim from KDE sources, cited below.
 
@@ -72,9 +72,18 @@ gdbus call --session --dest org.kde.kglobalaccel \
   "['<component_unique>', '_launch', '', '']"
 ```
 
+## Key-int conventions (measured 2027-01-01, live daemon `getGlobalShortcutsByKey`)
+
+The daemon's key ints (what `setForeignShortcutKeys` takes and compares) are measured, not recalled:
+
+- F-key base `0x01000000 + (n-1)` — F9 = `16777224`; letters = uppercase ASCII (R = `82`, B = `66`).
+- Ctrl bit `0x100` (hits: `F9+0x100`→Hibernate, `F12+0x100`→PowerDown, both `org_kde_powerdevil` defaults claimed `Ctrl+F9`/`Ctrl+F12`); Meta bit `0x10000000` (hit: `65+0x100+0x10000000`→plasmashell next-activity, default `Meta+Ctrl+A`). Consistent with the KDE-source values the Mechanism section quotes (Meta `268435456`, `Meta+B = 268435522`).
+- Shift bit **not pinned by a hit** — no claimed `Shift+` combo in the queryable set returns; the X11-modifier sibling of `Ctrl=0x100` is `Shift=0x200`, so `Ctrl+Shift+R` = `850` is a *candidate*. The bind's read-back (above) is the verify beat: a bind is not done until `shortcutKeys` shows the key.
+- Design keys measured UNCLAIMED: `getGlobalShortcutsByKey(16777224)` and `getGlobalShortcutsByKey(850)` both return empty (2027-01-01).
+
 ## Conflict detection
 
-`isGlobalShortcutAvailable(in i key, in s component, out b)` is the DBus query for whether a chosen key is free for the given component. Use it before binding — if another component owns the key, either pick a free key or surface the conflict. Do **not** silently clobber.
+`isGlobalShortcutAvailable(in i key, in s component, out b)` is the DBus query for whether a chosen key is free for the given component. Use it before binding — if another component owns the key, either pick a free key or surface the conflict. Do **not** silently clobber. Measured caveat (2027-01-01): the D-Bus queries (`getGlobalShortcutsByKey`, `isGlobalShortcutAvailable`) see only registered Qt components — the `[services][*.desktop]` file bindings are invisible to them. Conflict detection must ALSO scan the literal `_launch=` key-sequence strings in `kglobalshortcutsrc`.
 
 ## Uninstall cleanup
 
@@ -108,3 +117,14 @@ The **thin-client command** (absolute path) and the **chosen key sequence** — 
 - `~/.config/kglobalshortcutsrc` and `~/.local/share/applications/*.desktop` (measured on this box, 2027-01-01): the live `[services]` seam and its exact syntax.
 - `gdbus introspect --session --dest org.kde.kglobalaccel --object-path /kglobalaccel` (measured on this box): full interface method list above.
 - `desktop-file-validate` (measured on this box): `~` reserved-character error in `Exec`.
+
+## Row syntax addendum (measured on this box, 2027-01-02)
+
+- `grep` for a real TAB byte in any `_launch` row: **0 matches** — multi-key rows
+  separate KEYSEQs with a **literal two-character `\t`** (backslash + t), not a
+  real tab. Verbatim live row at line 331: `_launch=Meta+.\tMeta+;\tMeta+Ctrl+Alt+Shift+Space`
+  (claim order = row order: `Meta+.`, `Meta+;`, full).
+- Backslashes are doubled in rows: `Meta+\` stored as `_launch=Meta+\\`.
+- Implication for the seam: the conflict scan must normalize the literal `\t`
+  before splitting (`seam.rs` `scan_claims`, `field.replace("\\t", "\t")`), and
+  fixtures must carry the literal escape to be faithful.

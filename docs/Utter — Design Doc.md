@@ -23,11 +23,11 @@ Three modes in one binary:
 3. **floor TTS** — text → phonemes (`espeak-ng` subprocess) → Kokoro-82M q8 ONNX (92 MB) + voicepack → 24 kHz audio, CPU.
 4. **external STT leg** — `POST {base_url}/audio/transcriptions` to speaches; a failing external leg is a loud line, never a silent fall-back. Model naming ruled at `docs/decisions/ADR-03 — external-stt-model-probed.md`.
 5. **external TTS leg** — `POST {base_url}/audio/speech` to kokoro-tts; same fail rule.
-6. **service buttons** — `systemctl --user start|stop speaches.service|kokoro-tts.service` (exact quadlet unit names); buttons hidden where the units do not exist; start leg gated on the run marker (U-08).
+6. **service buttons** — `systemctl --user start|stop speaches.service|kokoro-tts.service` (exact quadlet unit names); buttons hidden where the units do not exist; no run-marker gate on the start leg — the button must be able to start the services via `systemctl --user` (U-08 ruled — docket addendum 2027-01-01).
 7. **mic leg** — PipeWire default device per machine; cutoff per-DE per the verbs above.
 8. **active-window typing leg** — ydotool types into the focused window at type-time; daemon socket measured on both machines at `/run/user/1000/.ydotool_socket` (not ydotool's own default) — the client half must set `YDOTOOL_SOCKET` explicitly, verified at smoke by a real typed string, never assumed; newline-paste rule owed.
 9. **clipboard leg** — runtime session detection: Wayland → `wl-paste`, X11 → `xsel`/`xclip` (measured world: laptop has `xsel`, no `xclip`); missing reader is a loud line naming what to install, never a silent fallback.
-10. **hotkey seam** — DE-level registration launching the thin clients (per-DE shapes above). Desktop (Plasma 6) install-time registration mechanism: `docs/research/U-02 — hotkey registration (Plasma 6).md` (seam confirmed live; laptop shape unchanged — U-05). Detail lives in the research doc; the leg carries the status line only.
+10. **hotkey seam** — DE-level registration launching the thin clients (per-DE shapes above). Desktop (Plasma 6) install-time registration mechanism: `docs/research/U-02 — hotkey registration (Plasma 6).md` (seam confirmed live; laptop shape unchanged — U-05). Ruled by ADR-04 (designer's act: names, keys, conflict rule, read-back contract). Detail lives in the research doc; the leg carries the status line only.
 11. **unload** — exit without orphaning the mic recorder or the ydotool stream.
 
 ## Floor assets

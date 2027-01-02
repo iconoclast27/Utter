@@ -8,3 +8,4 @@ pub mod config;
 pub mod legs;
 pub mod mode;
 pub mod core;
+pub mod seam;
