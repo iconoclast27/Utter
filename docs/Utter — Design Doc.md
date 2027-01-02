@@ -27,7 +27,7 @@ Three modes in one binary:
 7. **mic leg** — PipeWire default device per machine; cutoff per-DE per the verbs above.
 8. **active-window typing leg** — ydotool types into the focused window at type-time; daemon socket measured on both machines at `/run/user/1000/.ydotool_socket` (not ydotool's own default) — the client half must set `YDOTOOL_SOCKET` explicitly, verified at smoke by a real typed string, never assumed; newline-paste rule owed.
 9. **clipboard leg** — runtime session detection: Wayland → `wl-paste`, X11 → `xsel`/`xclip` (measured world: laptop has `xsel`, no `xclip`); missing reader is a loud line naming what to install, never a silent fallback.
-10. **hotkey seam** — DE-level registration launching the thin clients (per-DE shapes above). Desktop (Plasma 6) install-time registration mechanism: `docs/research/U-02 — hotkey registration (Plasma 6).md` (seam confirmed live; laptop shape unchanged — U-05). Ruled by ADR-04 (designer's act: names, keys, conflict rule, read-back contract). Detail lives in the research doc; the leg carries the status line only.
+10. **hotkey seam** — DE-level registration launching the thin clients (per-DE shapes above). Desktop (Plasma 6) install-time registration mechanism: `docs/research/U-02 — hotkey registration (Plasma 6).md` (seam confirmed live; laptop shape unchanged — U-05). Ruled by ADR-04 (designer's act: names, keys, conflict rule, read-back contract). **Landed 2027-01-02** as the `seam` module (`src/seam.rs`) with `--install-hotkeys` / `--uninstall-hotkeys` modes; machine line green (`cargo build` exit 0, `cargo test` 21/21). Detail lives in the research doc; the leg carries the status line only.
 11. **unload** — exit without orphaning the mic recorder or the ydotool stream.
 
 ## Floor assets
